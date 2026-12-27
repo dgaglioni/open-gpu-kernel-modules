@@ -2342,6 +2342,33 @@ compile_test() {
             compile_check_conftest "$CODE" "NV_CXL_INIT_SUPPORTED" "" "types"
         ;;
 
+        cxl_structs_present)
+            #
+            # Determine if <cxl/cxl.h> provides the struct definitions
+            # needed by struct nv_cxl in nv-linux.h.
+            #
+            # Header presence alone is insufficient: some kernels ship
+            # <cxl/cxl.h> without the upstream change that moves the
+            # struct cxl_dev_state definition into it, leaving it an
+            # incomplete type.
+            #
+            CODE="
+            #include <cxl/cxl.h>
+
+            struct nv_conftest_cxl {
+                struct cxl_dev_state         cxlds;
+                struct cxl_memdev           *cxlmd;
+                struct cxl_endpoint_decoder *cxled;
+                struct cxl_region           *nv_region;
+            };
+
+            int conftest_cxl_structs_present(void) {
+                return sizeof(struct nv_conftest_cxl);
+            }"
+
+            compile_check_conftest "$CODE" "NV_CXL_STRUCTS_PRESENT" "" "types"
+        ;;
+
         get_backlight_device_by_name)
             #
             # Determine if the get_backlight_device_by_name() function is present
@@ -2508,11 +2535,10 @@ compile_test() {
             rm -f conftest$$.c
 
             if [ -f conftest$$.o ]; then
-                echo "#define NV_DMA_BUF_ATTACH_OPS_HAS_MOVE_NOTIFY" | append_conftest "types"
+                echo "#define NV_DMA_BUF_ATTACH_OPS_HAS_MOVE_NOTIFY_MEMBER" | append_conftest "types"
                 rm -f conftest$$.o
-                return
             else
-                echo "#undef NV_DMA_BUF_ATTACH_OPS_HAS_MOVE_NOTIFY" | append_conftest "types"
+                echo "#undef NV_DMA_BUF_ATTACH_OPS_HAS_MOVE_NOTIFY_MEMBER" | append_conftest "types"
             fi
 
             # conftest #2: Check if dma_buf_attach_ops has the
@@ -2527,11 +2553,20 @@ compile_test() {
             rm -f conftest$$.c
 
             if [ -f conftest$$.o ]; then
-                echo "#define NV_DMA_BUF_ATTACH_OPS_HAS_INVALIDATE_MAPPINGS" | append_conftest "types"
+                echo "#define NV_DMA_BUF_ATTACH_OPS_HAS_INVALIDATE_MAPPINGS_MEMBER" | append_conftest "types"
                 rm -f conftest$$.o
             else
-                echo "#undef NV_DMA_BUF_ATTACH_OPS_HAS_INVALIDATE_MAPPINGS" | append_conftest "types"
+                echo "#undef NV_DMA_BUF_ATTACH_OPS_HAS_INVALIDATE_MAPPINGS_MEMBER" | append_conftest "types"
             fi
+
+            # conftest #3: Check if dma_buf_invalidate_mappings() exists
+            CODE="
+            #include <linux/dma-buf.h>
+            void conftest_dma_buf_invalidate_mappings(void) {
+                dma_buf_invalidate_mappings();
+            }"
+
+            compile_check_conftest "$CODE" "NV_DMA_BUF_ATTACH_OPS_HAS_INVALIDATE_MAPPINGS_FUNCTION" "" "functions"
         ;;
 
         drm_fb_create_takes_format_info)

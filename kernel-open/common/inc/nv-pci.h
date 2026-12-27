@@ -28,7 +28,7 @@
 #include "nv-linux.h"
 #include <uapi/linux/pci_regs.h>
 
-#if defined(NV_CXL_CXL_H_PRESENT)
+#if defined(NV_CXL_STRUCTS_PRESENT)
 #include <cxl/cxl.h>
 #endif
 
